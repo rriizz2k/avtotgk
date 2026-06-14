@@ -293,14 +293,19 @@ class NewsBot:
                 title, ai_content = ai_processor.generate_fallback_post(user_id, news)
             db_manager.add_news_to_history(user_id, news, title, ai_content)
             await processing_msg.delete()
+            sent = False
             if news_manager.is_valid_image_url(news['img_url']):
-                await self.bot.send_photo(
-                    chat_id=chat_id,
-                    photo=news['img_url'],
-                    caption=f"<b>{title}</b>\n\n{ai_content}",
-                    parse_mode='HTML'
-                )
-            else:
+                try:
+                    await self.bot.send_photo(
+                        chat_id=chat_id,
+                        photo=news['img_url'],
+                        caption=f"<b>{title}</b>\n\n{ai_content}",
+                        parse_mode='HTML'
+                    )
+                    sent = True
+                except Exception as photo_err:
+                    logger.warning(f"[send_news_detail] Не удалось отправить фото: {photo_err}, отправляю текстом")
+            if not sent:
                 await self.bot.send_message(
                     chat_id=chat_id,
                     text=f"<b>{title}</b>\n\n{ai_content}",
